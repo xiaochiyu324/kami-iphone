@@ -111,30 +111,39 @@ body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;backgr
 .undo-bar{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2d3436;color:#fff;padding:12px 20px;border-radius:24px;font-size:13px;z-index:150;display:none;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .undo-bar.show{display:flex}
 .undo-bar button{background:var(--accent);border:none;color:#fff;padding:5px 14px;border-radius:14px;font-size:12px;font-weight:600;cursor:pointer}
-.pin-overlay{position:fixed;inset:0;background:#0a0a14;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-.pin-overlay h2{font-size:24px;font-weight:800}
-.pin-overlay .dots{display:flex;gap:12px;margin:10px 0}
-.pin-overlay .dot{width:14px;height:14px;border-radius:50%;background:#252540;transition:.2s}
-.pin-overlay .dot.filled{background:var(--accent);transform:scale(1.2)}
-.pin-numpad{display:grid;grid-template-columns:repeat(3,64px);gap:10px;margin-top:8px}
-.pin-numpad button{width:64px;height:64px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:22px;font-weight:600;cursor:pointer;transition:.1s}
-.pin-numpad button:active{background:#2a2a40;transform:scale(.9)}
-.pin-numpad .del{font-size:14px;color:var(--red)}
+.pin-overlay{position:fixed;inset:0;background:rgba(10,10,20,.96);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:100%;max-width:420px;background:#141428;border:1px solid var(--border);border-radius:22px;padding:22px 18px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.auth-card h2{font-size:24px;font-weight:800;margin-bottom:8px}
+.auth-card p{color:#8d8da8;font-size:14px;line-height:1.6}
+.auth-card .hint-strong{color:#ddd}
+.auth-card input{width:100%;padding:12px 14px;background:#0f0f20;border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:16px;outline:none;transition:.2s;margin-top:12px}
+.auth-card input:focus{border-color:var(--accent)}
+.auth-card .auth-error{min-height:20px;color:#ff8a80;font-size:12px;margin-top:10px}
+.auth-card .auth-footer{margin-top:10px;text-align:center}
+.auth-card .auth-footer button{background:none;border:none;color:#8d8da8;font-size:12px;cursor:pointer}
+.auth-card .auth-footer button.danger{color:#ff8a80}
 .install-tip{margin:10px 16px 0;padding:10px 12px;border:1px solid rgba(108,92,231,.28);border-radius:12px;background:rgba(108,92,231,.08);font-size:12px;color:#bdb7ff;line-height:1.5}
 .install-tip strong{color:#fff}
-@media(min-width:500px){.modal{border-radius:20px;margin-bottom:20px}.pin-numpad{grid-template-columns:repeat(3,72px)}.pin-numpad button{width:72px;height:72px}}
+@media(min-width:500px){.modal{border-radius:20px;margin-bottom:20px}}
 </style>
 </head>
 <body>
 
-<div class="pin-overlay" id="pinScreen">
-  <h2>🔐 卡密管理</h2>
-  <p style="color:#666;font-size:14px">输入密码解锁</p>
-  <div class="dots" id="pinDots">
-    <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+<div class="pin-overlay" id="authScreen">
+  <div class="auth-card">
+    <h2 id="authTitle">管理员登录</h2>
+    <p id="authHint">输入管理员密码后才能查看卡密内容。</p>
+    <input id="authPassword" type="password" placeholder="请输入管理员密码" autocomplete="current-password">
+    <input id="authConfirm" type="password" placeholder="请再次输入密码" autocomplete="new-password" style="display:none">
+    <div class="auth-error" id="authError"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="authResetBtn" onclick="resetEncryptedData()">清空本机数据</button>
+      <button class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">登录</button>
+    </div>
+    <div class="auth-footer">
+      <button id="authFootnote" onclick="showAuthResetHelp()">忘记密码？只能清空本机密文数据后重新开始</button>
+    </div>
   </div>
-  <div class="pin-numpad" id="pinPad"></div>
-  <button style="background:none;border:none;color:#555;font-size:12px;margin-top:8px;cursor:pointer" onclick="resetPin()">忘记密码？重置</button>
 </div>
 
 <div class="header">
@@ -227,12 +236,18 @@ body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;backgr
 <div class="modal-mask" id="settingsModal" style="display:none">
   <div class="modal">
     <h3>⚙ 设置</h3>
-    <label>解锁密码（留空则关闭密码）</label>
-    <input id="setPin" type="password" placeholder="4位数字密码" maxlength="4" inputmode="numeric" pattern="[0-9]*">
+    <label>管理员新密码（留空则不修改）</label>
+    <input id="setAdminPassword" type="password" placeholder="至少 6 位密码" autocomplete="new-password">
+    <label>确认新密码</label>
+    <input id="setAdminPasswordConfirm" type="password" placeholder="再次输入新密码" autocomplete="new-password">
     <label>数据管理</label>
     <div class="modal-actions">
       <button class="btn-ghost" onclick="exportJSON()" style="font-size:13px">📤 完整备份</button>
       <button class="btn-ghost" onclick="importJSON()" style="font-size:13px">📥 恢复备份</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="lockApp()" style="font-size:13px">🔒 立即锁定</button>
+      <button class="btn-ghost" onclick="saveSettings()" style="font-size:13px">🔐 更新密码</button>
     </div>
     <button class="btn btn-danger" onclick="resetAll()" style="width:100%;margin-top:12px;padding:10px">⚠ 清空全部数据</button>
     <div class="modal-actions" style="margin-top:16px">
@@ -248,17 +263,199 @@ body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;backgr
 
 <script>
 // ====== DATA & STORAGE ======
-const SK='kami_pro_v3';const HK='kami_history';const PK='kami_pin';
+const SK='kami_secure_v1';const HK='kami_history';const PK='kami_pin';
+const LEGACY_SK='kami_pro_v3';const LEGACY_HK='kami_history';const LEGACY_PK='kami_pin';
 const VER=['网卡版本','正式版','瓦版本'];const TYPES=['天卡','周卡','月卡'];
 let currentVer='瓦版本',currentType='all',currentSearch='',currentSort='newest';
 let batchMode=false,selectedIds=new Set(),undoData=null,undoVer=null,undoTimeout=null;
+let masterPassword='';
+let authMode='login';
+let secureState={kami:{网卡版本:[],正式版:[],瓦版本:[]},history:[]};
+let persistPromise=Promise.resolve();
 
-function gd(){try{return JSON.parse(localStorage.getItem(SK))||{网卡版本:[],正式版:[],瓦版本:[]}}catch(e){return{网卡版本:[],正式版:[],瓦版本:[]}}}
-function sd(d){localStorage.setItem(SK,JSON.stringify(d))}
-function gh(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}}
-function sh(h){const arr=gh();arr.unshift({...h,time:new Date().toLocaleString()});if(arr.length>200)arr.length=200;localStorage.setItem(HK,JSON.stringify(arr))}
-function getPin(){return localStorage.getItem(PK)||''}
-function setPin(p){if(p)localStorage.setItem(PK,p);else localStorage.removeItem(PK)}
+function emptyKami(){return{网卡版本:[],正式版:[],瓦版本:[]}}
+function normalizeKami(data){
+  const base=emptyKami();
+  if(!data||typeof data!=='object')return base;
+  for(const ver of VER)base[ver]=Array.isArray(data[ver])?data[ver]:[];
+  return base
+}
+function normalizeHistory(data){return Array.isArray(data)?data:[]}
+function normalizeSecureState(data){
+  return{kami:normalizeKami(data?.kami||data),history:normalizeHistory(data?.history)}
+}
+function gd(){return normalizeKami(secureState.kami)}
+function sd(d){secureState.kami=normalizeKami(d);queuePersist()}
+function gh(){return normalizeHistory(secureState.history)}
+function sh(h){
+  const arr=gh();
+  arr.unshift({...h,time:new Date().toLocaleString()});
+  if(arr.length>200)arr.length=200;
+  secureState.history=arr;
+  queuePersist()
+}
+function hideAuthError(){document.getElementById('authError').textContent=''}
+function showAuthError(msg){document.getElementById('authError').textContent=msg}
+function arrayBufferToBase64(buffer){
+  let binary='';const bytes=new Uint8Array(buffer);
+  for(let i=0;i<bytes.byteLength;i++)binary+=String.fromCharCode(bytes[i]);
+  return btoa(binary)
+}
+function base64ToUint8Array(base64){
+  const binary=atob(base64);const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  return bytes
+}
+async function deriveMaterial(password){
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits','deriveKey'])
+}
+async function deriveAesKey(password,salt){
+  const material=await deriveMaterial(password);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+async function deriveVerifierHash(password,salt){
+  const material=await deriveMaterial(password);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},material,256);
+  return arrayBufferToBase64(bits)
+}
+function loadSecureRecord(){
+  try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}
+}
+function readLegacyData(){
+  let kami=emptyKami(),history=[];
+  try{kami=normalizeKami(JSON.parse(localStorage.getItem(LEGACY_SK)||'null'))}catch(e){}
+  try{history=normalizeHistory(JSON.parse(localStorage.getItem(LEGACY_HK)||'null'))}catch(e){}
+  return{kami,history}
+}
+function hasLegacyContent(){
+  const legacy=readLegacyData();
+  return VER.some(ver=>legacy.kami[ver]?.length)||legacy.history.length
+}
+async function encryptSecureState(state,password){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const verifierSalt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveAesKey(password,salt);
+  const payload=new TextEncoder().encode(JSON.stringify(normalizeSecureState(state)));
+  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,payload);
+  return{
+    version:1,
+    salt:arrayBufferToBase64(salt),
+    verifierSalt:arrayBufferToBase64(verifierSalt),
+    verifierHash:await deriveVerifierHash(password,verifierSalt),
+    iv:arrayBufferToBase64(iv),
+    data:arrayBufferToBase64(cipher),
+    updatedAt:new Date().toISOString()
+  }
+}
+async function decryptSecureState(record,password){
+  const salt=base64ToUint8Array(record.salt);
+  const verifierSalt=base64ToUint8Array(record.verifierSalt);
+  const hash=await deriveVerifierHash(password,verifierSalt);
+  if(hash!==record.verifierHash)throw new Error('bad-password');
+  const key=await deriveAesKey(password,salt);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToUint8Array(record.iv)},key,base64ToUint8Array(record.data));
+  return normalizeSecureState(JSON.parse(new TextDecoder().decode(plain)))
+}
+function queuePersist(){
+  if(!masterPassword)return;
+  persistPromise=persistPromise.then(async()=>{
+    const record=await encryptSecureState(secureState,masterPassword);
+    localStorage.setItem(SK,JSON.stringify(record));
+    localStorage.removeItem(LEGACY_SK);
+    localStorage.removeItem(LEGACY_HK);
+    localStorage.removeItem(LEGACY_PK)
+  }).catch(()=>toast('保存加密数据失败'));
+}
+async function unlockVault(password){
+  const record=loadSecureRecord();
+  if(!record)throw new Error('missing-record');
+  const state=await decryptSecureState(record,password);
+  masterPassword=password;
+  secureState=state
+}
+async function createVault(password){
+  masterPassword=password;
+  secureState=normalizeSecureState(hasLegacyContent()?readLegacyData():secureState);
+  const record=await encryptSecureState(secureState,password);
+  localStorage.setItem(SK,JSON.stringify(record));
+  localStorage.removeItem(LEGACY_SK);
+  localStorage.removeItem(LEGACY_HK);
+  localStorage.removeItem(LEGACY_PK)
+}
+function setAuthScreen(mode){
+  authMode=mode;
+  document.getElementById('authPassword').value='';
+  document.getElementById('authConfirm').value='';
+  hideAuthError();
+  const title=document.getElementById('authTitle');
+  const hint=document.getElementById('authHint');
+  const confirm=document.getElementById('authConfirm');
+  const submit=document.getElementById('authSubmitBtn');
+  const resetBtn=document.getElementById('authResetBtn');
+  const footnote=document.getElementById('authFootnote');
+  if(mode==='setup'){
+    title.textContent='设置管理员密码';
+    hint.innerHTML=hasLegacyContent()?'检测到已有卡密数据。<span class="hint-strong">设置管理员密码后会自动加密保存。</span>':'首次使用，请先设置管理员密码。';
+    confirm.style.display='block';
+    submit.textContent='创建并进入';
+    resetBtn.style.display='none';
+    footnote.textContent='管理员密码至少 6 位，请妥善保管';
+  }else{
+    title.textContent='管理员登录';
+    hint.textContent='输入管理员密码后才能查看卡密内容。';
+    confirm.style.display='none';
+    submit.textContent='登录';
+    resetBtn.style.display='inline-block';
+    footnote.textContent='忘记密码？只能清空本机密文数据后重新开始';
+  }
+}
+async function submitAuth(){
+  const password=document.getElementById('authPassword').value.trim();
+  const confirm=document.getElementById('authConfirm').value.trim();
+  if(password.length<6){showAuthError('管理员密码至少需要 6 位');return}
+  try{
+    if(authMode==='setup'){
+      if(password!==confirm){showAuthError('两次输入的密码不一致');return}
+      await createVault(password);
+      document.getElementById('authScreen').style.display='none';
+      render();toast('✅ 已开启管理员保护')
+    }else{
+      await unlockVault(password);
+      document.getElementById('authScreen').style.display='none';
+      render();toast('✅ 登录成功')
+    }
+  }catch(e){
+    showAuthError(authMode==='setup'?'创建加密空间失败':'密码错误，无法解密卡密数据')
+  }
+}
+function lockApp(){
+  masterPassword='';
+  document.getElementById('settingsModal').style.display='none';
+  setAuthScreen(loadSecureRecord()?'login':'setup');
+  document.getElementById('authScreen').style.display='flex'
+}
+function showAuthResetHelp(){toast('忘记管理员密码后，只能清空当前设备上的密文数据重新开始')}
+function resetEncryptedData(){
+  if(!confirm('确定清空当前设备上的加密卡密数据？此操作不可恢复。'))return;
+  localStorage.removeItem(SK);
+  localStorage.removeItem(LEGACY_SK);
+  localStorage.removeItem(LEGACY_HK);
+  localStorage.removeItem(LEGACY_PK);
+  masterPassword='';
+  secureState=normalizeSecureState({kami:emptyKami(),history:[]});
+  selectedIds.clear();
+  exitBatchMode();
+  render();
+  setAuthScreen('setup');
+  document.getElementById('authScreen').style.display='flex';
+  toast('已清空本机数据')
+}
+async function initAuth(){
+  if(loadSecureRecord())setAuthScreen('login');
+  else setAuthScreen('setup');
+  document.getElementById('authScreen').style.display='flex'
+}
 
 let currentCards=[];
 function getFilteredCards(){
@@ -404,10 +601,28 @@ function showHistoryModal(){
     h.slice(0,50).map(r=>`<div class="history-item"><span>${r.action} · ${r.version||''}${r.count?' ×'+r.count:''}</span><span style="color:#444">${r.time}</span></div>`).join('')
 }
 function closeHistoryModal(){document.getElementById('historyModal').style.display='none'}
-function clearHistory(){if(confirm('清空所有操作记录？')){localStorage.removeItem(HK);closeHistoryModal();toast('已清空')}}
+function clearHistory(){if(confirm('清空所有操作记录？')){secureState.history=[];queuePersist();closeHistoryModal();toast('已清空')}}
 
-function showSettings(){document.getElementById('setPin').value=getPin();document.getElementById('settingsModal').style.display='flex'}
-function closeSettings(){const p=document.getElementById('setPin').value.trim();setPin(p.length===4?p:'');document.getElementById('settingsModal').style.display='none';toast(p?'密码已更新':'密码已关闭')}
+function showSettings(){
+  document.getElementById('setAdminPassword').value='';
+  document.getElementById('setAdminPasswordConfirm').value='';
+  document.getElementById('settingsModal').style.display='flex'
+}
+function closeSettings(){document.getElementById('settingsModal').style.display='none'}
+async function saveSettings(){
+  const password=document.getElementById('setAdminPassword').value.trim();
+  const confirm=document.getElementById('setAdminPasswordConfirm').value.trim();
+  if(!password&&!confirm){closeSettings();return}
+  if(password.length<6){toast('管理员密码至少需要 6 位');return}
+  if(password!==confirm){toast('两次输入的密码不一致');return}
+  masterPassword=password;
+  try{
+    const record=await encryptSecureState(secureState,masterPassword);
+    localStorage.setItem(SK,JSON.stringify(record));
+    closeSettings();
+    toast('🔐 管理员密码已更新')
+  }catch(e){toast('更新密码失败')}
+}
 
 function toast(msg){
   const t=document.createElement('div');t.className='toast';t.textContent=msg;
@@ -469,30 +684,16 @@ function importFile(){
     };r.readAsText(f)
   };inp.click()
 }
-function importJSON(){const inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const j=JSON.parse(ev.target.result);sd(j.kami||{});if(j.history)localStorage.setItem(HK,JSON.stringify(j.history));toast('📥 完整备份已恢复');render()}catch(e){toast('文件格式错误')}};r.readAsText(f)};inp.click()}
+function importJSON(){const inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const j=JSON.parse(ev.target.result);secureState=normalizeSecureState({kami:j.kami||j,history:j.history||[]});queuePersist();toast('📥 完整备份已恢复');render()}catch(e){toast('文件格式错误')}};r.readAsText(f)};inp.click()}
 function download(content,filename,type){const b=new Blob([content],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;a.click()}
-function resetAll(){if(!confirm('⚠ 确定清空全部数据？此操作不可恢复！'))return;localStorage.removeItem(SK);localStorage.removeItem(HK);closeSettings();render();toast('已全部清空')}
-
-// ====== PIN ======
-let pinInput='';
-function initPin(){
-  const p=getPin();if(!p){document.getElementById('pinScreen').style.display='none';return}
-  document.getElementById('pinScreen').style.display='flex';pinInput='';
-  updatePinDots();buildPinPad()
+function resetAll(){
+  if(!confirm('⚠ 确定清空全部卡密和历史记录？此操作不可恢复！'))return;
+  secureState=normalizeSecureState({kami:emptyKami(),history:[]});
+  queuePersist();
+  closeSettings();
+  render();
+  toast('已全部清空')
 }
-function buildPinPad(){
-  const pad=document.getElementById('pinPad');pad.innerHTML='';
-  for(let i=1;i<=9;i++){const b=document.createElement('button');b.textContent=i;b.onclick=()=>pinPress(i);pad.appendChild(b)}
-  const b0=document.createElement('button');b0.textContent='0';b0.onclick=()=>pinPress(0);pad.appendChild(b0);
-  const bd=document.createElement('button');bd.textContent='⌫';bd.className='del';bd.onclick=()=>{pinInput=pinInput.slice(0,-1);updatePinDots()};pad.appendChild(bd)
-}
-function pinPress(n){if(pinInput.length>=4)return;pinInput+=n;updatePinDots();if(pinInput.length===4)checkPin()}
-function updatePinDots(){
-  const dots=document.querySelectorAll('#pinDots .dot');
-  dots.forEach((d,i)=>{d.classList.toggle('filled',i<pinInput.length)})
-}
-function checkPin(){if(pinInput===getPin()){document.getElementById('pinScreen').style.display='none';pinInput=''}else{setTimeout(()=>{pinInput='';updatePinDots()},400);document.getElementById('pinScreen').style.animation='none';document.getElementById('pinScreen').offsetHeight;document.getElementById('pinScreen').style.animation='shake .3s'}}
-function resetPin(){if(confirm('确定重置密码？所有卡密数据将保留。')){setPin('');document.getElementById('pinScreen').style.display='none';toast('密码已重置')}}
 
 // ====== TAB SWITCHING (event delegation, survives re-renders) ======
 document.getElementById('tabBar').addEventListener('click',function(e){
@@ -565,6 +766,8 @@ document.getElementById('addModal').onclick=function(e){if(e.target===this)close
 document.getElementById('editModal').onclick=function(e){if(e.target===this)closeEditModal()};
 document.getElementById('historyModal').onclick=function(e){if(e.target===this)closeHistoryModal()};
 document.getElementById('settingsModal').onclick=function(e){if(e.target===this)closeSettings()};
+document.getElementById('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth()});
+document.getElementById('authConfirm').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth()});
 
 // Swipe support on cards
 let touchStartX=0,touchStartY=0,touchCard=null;
@@ -592,9 +795,11 @@ document.addEventListener('touchend',e=>{
 });
 
 // Init
-(function(){
-  const d=gd();
-  render();initPin();registerServiceWorker();setupInstallTip();setupConnectionHints()
+(async function(){
+  registerServiceWorker();
+  setupInstallTip();
+  setupConnectionHints();
+  await initAuth()
 })();
 </script>
 </body>
