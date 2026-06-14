@@ -1,0 +1,19 @@
+{
+  "name": "卡密管理 Pro",
+  "short_name": "卡密管理",
+  "description": "适合手机使用的卡密管理系统，支持离线打开和添加到主屏幕。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a14",
+  "theme_color": "#0a0a14",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
